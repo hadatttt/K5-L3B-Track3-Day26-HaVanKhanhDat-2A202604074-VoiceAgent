@@ -57,8 +57,13 @@ def without_idle_latency(rows: list[dict]) -> list[dict]:
 
 def build_turns(rows: list[dict]) -> list[Turn]:
     turns: list[Turn] = []
+    idle_text = None  # câu nhắc khi im lặng được ghi thêm một lần ở role=assistant
     for row in without_idle_latency(rows):
         role = row["role"]
+        if role == "idle":
+            idle_text = row["text"]
+        elif role == "assistant" and row["text"] == idle_text:
+            continue
         if role == "user":
             turns.append(Turn(question=row["text"]))
         elif not turns or row.get("greeting") or row.get("idle"):

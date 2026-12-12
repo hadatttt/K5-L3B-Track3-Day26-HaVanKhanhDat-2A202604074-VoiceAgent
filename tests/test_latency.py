@@ -66,6 +66,13 @@ def test_idle_prompt_is_not_counted_as_latency():
     assert build_turns(with_idle) == build_turns(rows)
 
 
+def test_idle_prompt_is_not_part_of_the_answer():
+    rows = _rows()
+    idle = next(i for i, r in enumerate(rows) if r["role"] == "idle")
+    spoken = {"role": "assistant", "text": rows[idle]["text"], "interrupted": False}
+    assert build_turns(rows[: idle + 1] + [spoken] + rows[idle + 1 :]) == build_turns(rows)
+
+
 def test_summary_without_measurements():
     s = summarize([{"role": "user", "text": "alo"}])
     assert s.turns == 1 and s.mean is None and s.p90 is None
