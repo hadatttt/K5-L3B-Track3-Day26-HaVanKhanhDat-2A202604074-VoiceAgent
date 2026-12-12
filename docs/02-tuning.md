@@ -85,7 +85,9 @@ Kiểm tra nhanh một câu: `voice-agent ask "câu hỏi"` → xem điểm củ
 | Muốn | Đặt trong `.env` |
 | --- | --- |
 | Anthropic làm LLM | `LLM_PROVIDER=anthropic`, `LLM_MODEL=` (để trống), `ANTHROPIC_API_KEY=...` |
-| Endpoint tương thích OpenAI (Groq, OpenRouter, Ollama local) | `LLM_BASE_URL=...`, `LLM_MODEL=...`, `OPENAI_API_KEY=<key của endpoint đó>` |
+| Endpoint tương thích OpenAI (OpenRouter, Ollama local) | `LLM_BASE_URL=...`, `LLM_MODEL=...`, `OPENAI_API_KEY=<key của endpoint đó>` |
+| Groq cho STT, LLM | `LLM_PROVIDER=groq`, `STT_PROVIDER=groq`, `LLM_MODEL=openai/gpt-oss-120b`, `STT_MODEL=whisper-large-v3-turbo`, `GROQ_API_KEY=...` |
+| Piper TTS (trên máy, không cần key) | Cài `python -m pip install -e ".[dev,piper]"`, rồi `TTS_PROVIDER=piper`, `TTS_MODEL=` (để trống), `TTS_VOICE=vi_VN-vais1000-medium` |
 | Deepgram STT | `STT_PROVIDER=deepgram`, `STT_MODEL=nova-3`, `DEEPGRAM_API_KEY=...` |
 | Cartesia TTS | `TTS_PROVIDER=cartesia`, `TTS_VOICE=<voice id UUID>`, `CARTESIA_API_KEY=...` |
 

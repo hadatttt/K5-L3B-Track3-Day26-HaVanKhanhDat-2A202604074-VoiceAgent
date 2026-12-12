@@ -2,9 +2,9 @@
 
 ## Người nộp
 
-- Họ tên và MSSV (hoặc tên nhóm):
-- Lớp (L3A / L3B):
-- Domain đã chọn:
+- Họ tên và MSSV (hoặc tên nhóm): Ha Van Khanh Dat, 2A202604074
+- Lớp (L3A / L3B): L3B
+- Domain đã chọn: hỏi đáp thủ tục thẻ căn cước
 
 ## Video demo
 
@@ -17,6 +17,6 @@ Link video: <dán link Google Drive vào đây>
 
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
-| | |
+| Claude Code | Tra cứu nguồn và viết `knowledge/faq.md`, `eval/questions.json`; viết code và test phần nâng cao C, D và provider Groq, Piper; soạn `ARCHITECTURE.md`, `docs/EVALUATION.md` và chạy các phép đo offline |
 
 Không dùng AI thì ghi "Không sử dụng".

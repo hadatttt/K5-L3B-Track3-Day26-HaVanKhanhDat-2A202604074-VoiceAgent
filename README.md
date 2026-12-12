@@ -2,6 +2,12 @@
 
 Track 3A / 3B · Voice model & agent
 
+> **Bài làm: Trợ lý Căn cước**, voice agent hỏi đáp thủ tục thẻ căn cước. Phần nâng cao: đo latency tự
+> động (`voice-agent latency`) và xử lý im lặng (`USER_IDLE_SECS`).
+> Cấu hình mặc định dùng Groq (nghe, trả lời) và Piper (đọc, chạy trên máy). So với hướng dẫn dưới đây:
+> cài bằng `python -m pip install -e ".[dev,piper]"` và điền `GROQ_API_KEY` thay cho `OPENAI_API_KEY`.
+> Chi tiết: [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`docs/EVALUATION.md`](docs/EVALUATION.md).
+
 | | |
 | --- | --- |
 | Hình thức | **Cá nhân** hoặc **nhóm 2–3 người** |
@@ -127,6 +133,7 @@ Lệnh offline hữu ích (không cần mic, không gọi API):
 ```bash
 voice-agent ask "độ trễ là gì"     # xem tool search_knowledge trả gì
 voice-agent eval                   # retrieval accuracy trên eval/questions.json
+voice-agent latency "logs/transcript-*.jsonl" --turns   # latency TB, p90, bảng từng lượt
 ```
 
 ## 3. Tuỳ chỉnh bằng `.env`
@@ -135,10 +142,10 @@ voice-agent eval                   # retrieval accuracy trên eval/questions.jso
 | --- | --- | --- |
 | Agent | `AGENT_NAME`, `AGENT_PERSONA`, `AGENT_GREETING`, `AGENT_LANGUAGE` | Tên, tính cách, câu chào, ngôn ngữ |
 | Kiến thức | `KNOWLEDGE_PATH`, `KB_TOP_K`, `KB_MIN_SCORE` | File tài liệu, số kết quả, ngưỡng "tìm thấy" |
-| LLM | `LLM_PROVIDER` (`openai`/`anthropic`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | `LLM_BASE_URL` dùng cho endpoint tương thích OpenAI (Groq, OpenRouter, Ollama…) |
-| STT | `STT_PROVIDER` (`openai`/`deepgram`), `STT_MODEL` | Nhận dạng giọng nói |
-| TTS | `TTS_PROVIDER` (`openai`/`cartesia`), `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | Giọng đọc |
-| Turn-taking | `VAD_STOP_SECS`, `VAD_CONFIDENCE`, `ALLOW_INTERRUPTIONS` | Khi nào coi là nói xong, có cho ngắt lời không |
+| LLM | `LLM_PROVIDER` (`openai`/`anthropic`/`groq`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | `LLM_BASE_URL` dùng cho endpoint tương thích OpenAI (OpenRouter, Ollama…) |
+| STT | `STT_PROVIDER` (`openai`/`deepgram`/`groq`), `STT_MODEL` | Nhận dạng giọng nói |
+| TTS | `TTS_PROVIDER` (`openai`/`cartesia`/`piper`), `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | Giọng đọc |
+| Turn-taking | `VAD_STOP_SECS`, `VAD_CONFIDENCE`, `ALLOW_INTERRUPTIONS`, `USER_IDLE_SECS` | Khi nào coi là nói xong, có cho ngắt lời không |
 
 Cách chỉnh từng tham số và trade-off: [`docs/02-tuning.md`](docs/02-tuning.md).
 Mọi giá trị được kiểm tra khi khởi động; sai sẽ báo lỗi rõ ràng thay vì chạy lỗi giữa chừng.
