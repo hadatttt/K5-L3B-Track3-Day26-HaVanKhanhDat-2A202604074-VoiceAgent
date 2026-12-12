@@ -6,6 +6,9 @@ Fail ở đây thường do (1) đổi provider mà chưa cập nhật services.
 
 from __future__ import annotations
 
+import sys
+from types import SimpleNamespace
+
 import pytest
 
 from voice_agent.config import load_config
@@ -40,6 +43,17 @@ def test_bot_module_imports():
             "AnthropicLLMService",
             "CartesiaTTSService",
         ),
+        (
+            {
+                "GROQ_API_KEY": "gsk-test",
+                "LLM_PROVIDER": "groq",
+                "STT_PROVIDER": "groq",
+                "STT_MODEL": "",
+            },
+            "GroqSTTService",
+            "GroqLLMService",
+            "OpenAIRealtimeTTSService",
+        ),
     ],
 )
 def test_service_factory(base_env, overrides, stt_cls, llm_cls, tts_cls):
@@ -49,6 +63,32 @@ def test_service_factory(base_env, overrides, stt_cls, llm_cls, tts_cls):
     assert type(build_llm(cfg, build_system_prompt(cfg))).__name__ == llm_cls
     assert type(build_tts(cfg)).__name__ == tts_cls
     assert build_vad(cfg) is not None
+
+
+@pytest.mark.parametrize(
+    ("model", "effort"), [("openai/gpt-oss-120b", "low"), ("llama-3.3-70b-versatile", None)]
+)
+def test_groq_low_reasoning_only_for_gpt_oss(base_env, model, effort):
+    env = {"LLM_PROVIDER": "groq", "GROQ_API_KEY": "gsk-test", "LLM_MODEL": model}
+    llm = build_llm(load_config({**base_env, **env}), "x")
+    assert llm._settings.reasoning_effort == effort
+
+
+def test_piper_speed_is_inverted_into_length_scale(base_env, monkeypatch):
+    """Dùng module giả: Piper là gói tuỳ chọn, và bản thật sẽ tải file giọng."""
+
+    class FakePiper:
+        Settings = SimpleNamespace
+
+        def __init__(self, settings):
+            self.settings = settings
+
+    fake = SimpleNamespace(PiperTTSService=FakePiper)
+    monkeypatch.setitem(sys.modules, "pipecat.services.piper.tts", fake)
+    env = {"TTS_PROVIDER": "piper", "TTS_VOICE": "vi_VN-vais1000-medium", "TTS_SPEED": "1.25"}
+    tts = build_tts(load_config({**base_env, **env}))
+    assert tts.settings.voice == "vi_VN-vais1000-medium"
+    assert tts.settings.length_scale == 0.8
 
 
 def test_openai_compatible_base_url(base_env):

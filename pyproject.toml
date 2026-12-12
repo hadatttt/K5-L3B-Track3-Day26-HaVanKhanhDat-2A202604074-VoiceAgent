@@ -14,6 +14,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Đọc tiếng Việt trên máy, không cần key. piper-tts theo giấy phép GPL-3.0 nên để riêng.
+piper = ["pipecat-ai[piper]>=1.18,<2"]
 dev = ["pytest>=8.4,<9", "pytest-asyncio>=1.0,<2", "ruff>=0.12,<1"]
 
 [project.scripts]

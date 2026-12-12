@@ -6,32 +6,39 @@ Module này thuần Python, không import Pipecat, để test nhanh và không c
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-LLM_PROVIDERS = ("openai", "anthropic")
-STT_PROVIDERS = ("openai", "deepgram")
-TTS_PROVIDERS = ("openai", "cartesia")
+LLM_PROVIDERS = ("openai", "anthropic", "groq")
+STT_PROVIDERS = ("openai", "deepgram", "groq")
+TTS_PROVIDERS = ("openai", "cartesia", "piper")
 
-# Provider -> biến môi trường chứa API key.
+# Provider -> biến môi trường chứa API key. Piper chạy trên máy nên không có key.
 API_KEY_ENV = {
     "openai": "OPENAI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
     "deepgram": "DEEPGRAM_API_KEY",
     "cartesia": "CARTESIA_API_KEY",
+    "groq": "GROQ_API_KEY",
 }
 
 DEFAULT_MODELS = {
     ("llm", "openai"): "gpt-4.1-mini",
     ("llm", "anthropic"): "",  # để Pipecat chọn mặc định
+    ("llm", "groq"): "openai/gpt-oss-120b",
     ("stt", "openai"): "gpt-4o-transcribe",
     ("stt", "deepgram"): "nova-3",
+    ("stt", "groq"): "whisper-large-v3-turbo",
     ("tts", "openai"): "gpt-realtime-2.1-mini",
     ("tts", "cartesia"): "",  # để Pipecat chọn mặc định
 }
+
+# Tên giọng Piper: <ngôn ngữ>_<vùng>-<tên>-<chất lượng>.
+PIPER_VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-\w+-(x_low|low|medium|high)")
 
 PLACEHOLDER_KEYS = {"", "sk-replace_me", "replace_me"}
 
@@ -69,6 +76,7 @@ class AgentConfig:
     vad_stop_secs: float = 0.2
     vad_confidence: float = 0.7
     allow_interruptions: bool = True
+    user_idle_secs: float = 0.0  # 0 = tắt xử lý im lặng
 
     api_keys: Mapping[str, str] = field(default_factory=dict, repr=False)
 
@@ -80,7 +88,8 @@ class AgentConfig:
         return explicit or DEFAULT_MODELS.get((kind, provider), "")
 
     def required_providers(self) -> set[str]:
-        return {self.llm_provider, self.stt_provider, self.tts_provider}
+        """Các provider đang dùng mà cần API key."""
+        return {self.llm_provider, self.stt_provider, self.tts_provider} & API_KEY_ENV.keys()
 
     def api_key(self, provider: str) -> str:
         return self.api_keys.get(provider, "")
@@ -99,12 +108,18 @@ class AgentConfig:
         _check_range(errors, "KB_TOP_K", self.kb_top_k, 1, 20)
         _check_range(errors, "KB_MIN_SCORE", self.kb_min_score, 0.0, 1.0)
 
+        if self.user_idle_secs != 0:
+            _check_range(errors, "USER_IDLE_SECS", self.user_idle_secs, 3.0, 600.0)
+
         if not self.agent_name.strip():
             errors.append("AGENT_NAME không được để trống")
         if not self.knowledge_path.is_file():
             errors.append(f"KNOWLEDGE_PATH không tồn tại: {self.knowledge_path}")
         if self.tts_provider == "cartesia" and not _looks_like_uuid(self.tts_voice):
             errors.append("TTS_VOICE với cartesia phải là voice id dạng UUID")
+
+        if self.tts_provider == "piper" and not PIPER_VOICE.fullmatch(self.tts_voice):
+            errors.append("TTS_VOICE với piper phải có dạng vi_VN-vais1000-medium")
 
         for provider in sorted(self.required_providers()):
             env_name = API_KEY_ENV.get(provider)
@@ -113,6 +128,17 @@ class AgentConfig:
 
         if errors:
             raise ConfigError("Cấu hình không hợp lệ:\n  - " + "\n  - ".join(errors))
+
+    def tuning_label(self) -> str:
+        """Một dòng mô tả các tham số ảnh hưởng tới latency/chất lượng. Không chứa key."""
+        return (
+            f"llm={self.model_for('llm') or 'default'} temp={self.llm_temperature} "
+            f"max_tokens={self.llm_max_tokens} | stt={self.model_for('stt') or 'default'} | "
+            f"tts={self.model_for('tts') or 'default'} voice={self.tts_voice} "
+            f"speed={self.tts_speed} | vad_stop={self.vad_stop_secs} "
+            f"vad_conf={self.vad_confidence} barge_in={self.allow_interruptions} | "
+            f"top_k={self.kb_top_k} min_score={self.kb_min_score}"
+        )
 
     def summary(self) -> dict[str, str]:
         """Bảng tóm tắt để in ra màn hình — key đã được che."""
@@ -127,6 +153,7 @@ class AgentConfig:
             f"voice={self.tts_voice} speed={self.tts_speed}",
             "vad": f"stop_secs={self.vad_stop_secs}, confidence={self.vad_confidence}",
             "interruptions": str(self.allow_interruptions),
+            "user idle": f"{self.user_idle_secs}s" if self.user_idle_secs else "tắt",
             **{
                 API_KEY_ENV[p]: mask_secret(self.api_key(p))
                 for p in sorted(self.required_providers())
@@ -174,6 +201,7 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         vad_stop_secs=_parse(errors, "VAD_STOP_SECS", get("VAD_STOP_SECS", "0.2"), float),
         vad_confidence=_parse(errors, "VAD_CONFIDENCE", get("VAD_CONFIDENCE", "0.7"), float),
         allow_interruptions=_parse_bool(errors, "ALLOW_INTERRUPTIONS", get("ALLOW_INTERRUPTIONS")),
+        user_idle_secs=_parse(errors, "USER_IDLE_SECS", get("USER_IDLE_SECS", "0"), float),
         api_keys={p: get(name) for p, name in API_KEY_ENV.items()},
     )
     if errors:

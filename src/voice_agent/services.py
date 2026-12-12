@@ -2,7 +2,8 @@
 
 Muốn thêm provider mới: thêm nhánh trong hàm tương ứng, thêm tên vào
 ``*_PROVIDERS`` trong config.py, thêm API key vào ``API_KEY_ENV`` và viết test.
-Constructor của Pipecat không mở kết nối mạng, nên test được với key giả.
+Constructor của Pipecat không mở kết nối mạng, nên test được với key giả
+(trừ Piper: constructor tải file giọng nếu máy chưa có).
 """
 
 from __future__ import annotations
@@ -42,6 +43,15 @@ def build_stt(cfg: AgentConfig):
                 **_drop_empty(model=model, language=_language(cfg.language))
             ),
         )
+    if cfg.stt_provider == "groq":
+        from pipecat.services.groq.stt import GroqSTTService
+
+        return GroqSTTService(
+            api_key=cfg.api_key("groq"),
+            settings=GroqSTTService.Settings(
+                **_drop_empty(model=model, language=_language(cfg.language))
+            ),
+        )
     raise ValueError(f"STT provider không hỗ trợ: {cfg.stt_provider}")
 
 
@@ -65,6 +75,18 @@ def build_llm(cfg: AgentConfig, system_instruction: str):
         return AnthropicLLMService(
             api_key=cfg.api_key("anthropic"),
             settings=AnthropicLLMService.Settings(**common),
+        )
+    if cfg.llm_provider == "groq":
+        from pipecat.services.groq.llm import GroqLLMService
+
+        # gpt-oss luôn suy nghĩ trước khi trả lời: để mức thấp cho đỡ trễ.
+        # Model không reasoning từ chối tham số này.
+        if "gpt-oss" in cfg.model_for("llm"):
+            common["reasoning_effort"] = "low"
+
+        return GroqLLMService(
+            api_key=cfg.api_key("groq"),
+            settings=GroqLLMService.Settings(**common),
         )
     raise ValueError(f"LLM provider không hỗ trợ: {cfg.llm_provider}")
 
@@ -94,6 +116,16 @@ def build_tts(cfg: AgentConfig):
             settings=CartesiaTTSService.Settings(
                 **_drop_empty(model=model, voice=cfg.tts_voice, language=_language(cfg.language))
             ),
+        )
+    if cfg.tts_provider == "piper":
+        from pipecat.services.piper.tts import PiperTTSService
+
+        # Lần đầu dùng một giọng, constructor tải file giọng về ~/.cache/pipecat/piper.
+        # length_scale là độ dài âm: lớn hơn 1 thì đọc chậm hơn, ngược với TTS_SPEED.
+        return PiperTTSService(
+            settings=PiperTTSService.Settings(
+                voice=cfg.tts_voice, length_scale=round(1 / cfg.tts_speed, 3)
+            )
         )
     raise ValueError(f"TTS provider không hỗ trợ: {cfg.tts_provider}")
 

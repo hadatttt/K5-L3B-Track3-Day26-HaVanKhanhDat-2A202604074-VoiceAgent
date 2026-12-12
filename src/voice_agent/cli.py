@@ -1,4 +1,4 @@
-"""CLI: voice-agent {check, ask, eval, run, submission-check}."""
+"""CLI: voice-agent {check, ask, eval, run, latency, submission-check}."""
 
 from __future__ import annotations
 
@@ -7,11 +7,15 @@ import os
 import re
 import subprocess
 import sys
+from glob import glob
+from pathlib import Path
 
 from .config import PROJECT_ROOT, ConfigError, load_config
 from .evaluation import accuracy, load_cases, run_eval
 from .knowledge import KnowledgeBase
+from .latency import build_turns, summarize
 from .tools import search_knowledge
+from .transcript import read_transcript
 
 EVAL_PATH = PROJECT_ROOT / "eval" / "questions.json"
 
@@ -76,6 +80,7 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
             "https://api.cartesia.ai/voices",
             {"X-API-Key": key, "Cartesia-Version": "2025-04-16"},
         ),
+        "groq": ("https://api.groq.com/openai/v1/models", {"Authorization": f"Bearer {key}"}),
     }
     url, headers = requests[provider]
     try:
@@ -126,7 +131,43 @@ def cmd_run(args: argparse.Namespace) -> int:
         return 1
     cmd = [sys.executable, "-m", "voice_agent.bot", "--host", args.host, "--port", str(args.port)]
     print(f"→ Mở trình duyệt: http://localhost:{args.port}/client  (Ctrl+C để dừng)")
-    return subprocess.call(cmd, env=os.environ.copy())
+    # Banner của Pipecat có ký tự ngoài cp1252: thiếu UTF-8 là crash khi redirect trên Windows.
+    return subprocess.call(cmd, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+
+
+def cmd_latency(args: argparse.Namespace) -> int:
+    """Tóm tắt latency theo từng phiên; ``--turns`` in thêm bảng Markdown từng lượt."""
+    # PowerShell không tự khai triển dấu * như bash.
+    paths = [Path(p) for pattern in args.paths for p in sorted(glob(pattern)) or [pattern]]
+    total = 0
+    for path in paths:
+        if not path.is_file():
+            print(f"✗ Không tìm thấy {path}")
+            return 1
+        rows = read_transcript(path)
+        config = next((r["text"] for r in rows if r["role"] == "config"), "không rõ cấu hình")
+        s = summarize(rows)
+        total += s.measured
+        print(f"{path.name}\n  {config}")
+        if s.measured:
+            print(
+                f"  latency TB {s.mean:.2f}s | p90 {s.p90:.2f}s | "
+                f"{s.measured}/{s.turns} lượt đo được | {s.interrupted} lần bot bị ngắt lời"
+            )
+            for stage, secs in sorted(s.stages.items(), key=lambda kv: -kv[1]):
+                print(f"    {secs:6.3f}s  {stage}")
+        else:
+            print(f"  {s.turns} lượt, chưa có số đo latency")
+        if args.turns:
+            print("\n| # | STT nghe được | Bot trả lời | Tool found | Latency (s) |")
+            print("| --- | --- | --- | --- | ---: |")
+            for i, t in enumerate(build_turns(rows), 1):
+                found = "không gọi" if t.found is None else str(t.found).lower()
+                secs = "-" if t.latency is None else f"{t.latency:.2f}"
+                answer = t.answer.replace("|", "/") + (" (bị ngắt)" if t.interrupted else "")
+                print(f"| {i} | {t.question.replace('|', '/')} | {answer} | {found} | {secs} |")
+        print()
+    return 0 if total else 1
 
 
 def has_video_link(text: str) -> bool:
@@ -218,6 +259,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--host", default="localhost")
     run.add_argument("--port", type=int, default=7860)
     run.set_defaults(func=cmd_run)
+
+    lat = sub.add_parser("latency", help="Latency trung bình / p90 từ transcript (offline)")
+    lat.add_argument("paths", nargs="+", help="vd: logs/transcript-*.jsonl")
+    lat.add_argument("--turns", action="store_true", help="In bảng Markdown từng lượt")
+    lat.set_defaults(func=cmd_latency)
 
     sub.add_parser("submission-check", help="Checklist trước khi nộp bài").set_defaults(
         func=cmd_submission_check

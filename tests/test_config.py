@@ -74,3 +74,20 @@ def test_summary_never_leaks_api_key(base_env):
     rendered = repr(cfg) + str(cfg.summary())
     assert base_env["OPENAI_API_KEY"] not in rendered
     assert mask_secret("sk-replace_me") == "<chưa đặt>"
+
+
+def test_piper_needs_no_key_but_checks_voice_name(base_env):
+    env = {
+        **base_env,
+        "OPENAI_API_KEY": "",
+        "GROQ_API_KEY": "gsk-test",
+        "LLM_PROVIDER": "groq",
+        "STT_PROVIDER": "groq",
+        "TTS_PROVIDER": "piper",
+    }
+    cfg = load_config({**env, "TTS_VOICE": "vi_VN-vais1000-medium"})
+    cfg.validate()
+    assert cfg.required_providers() == {"groq"}
+    assert "GROQ_API_KEY" in cfg.summary()
+    with pytest.raises(ConfigError, match="TTS_VOICE với piper"):
+        load_config({**env, "TTS_VOICE": "marin"}).validate()

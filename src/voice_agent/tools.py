@@ -12,6 +12,7 @@ from loguru import logger
 
 from .config import AgentConfig
 from .knowledge import KnowledgeBase
+from .transcript import TranscriptLogger
 
 SEARCH_KNOWLEDGE = "search_knowledge"
 
@@ -48,17 +49,30 @@ def knowledge_tool_schema():
     )
 
 
-def make_knowledge_handler(kb: KnowledgeBase, cfg: AgentConfig):
+def make_knowledge_handler(
+    kb: KnowledgeBase, cfg: AgentConfig, transcript: TranscriptLogger | None = None
+):
     async def handler(params) -> None:
         query = str(params.arguments.get("query", ""))
         result = search_knowledge(kb, cfg, query)
+        top = result["results"][0] if result["results"] else None
+        score = top["score"] if top else None
         logger.info(
             "tool={} query={!r} found={} top_score={}",
             SEARCH_KNOWLEDGE,
             query,
             result["found"],
-            result["results"][0]["score"] if result["results"] else None,
+            score,
         )
+        if transcript:
+            # Để phân biệt lỗi retrieval với lỗi STT/prompt khi đánh giá.
+            transcript.write(
+                "tool",
+                query,
+                found=result["found"],
+                top=top["question"] if top else None,
+                score=score,
+            )
         await params.result_callback(result)
 
     return handler
