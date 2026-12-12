@@ -1,6 +1,7 @@
 # Voice Agent Architecture Record — Trợ lý Căn cước
 
-Số đo trong tài liệu này lấy từ transcript của pipeline thật; câu hỏi do giọng máy đọc, cách đo ở mục 4.
+Số đo trong tài liệu này lấy từ transcript của pipeline thật; câu hỏi chủ yếu do giọng máy đọc (cách đo ở mục 4),
+thêm một phiên giọng người ở `docs/EVALUATION.md`.
 
 ## 1. System overview
 
@@ -93,11 +94,11 @@ streaming hoặc provider có máy chủ gần hơn, không phải chỉnh các 
 
 | Tình huống | Hành vi mong muốn | Đã kiểm tra? |
 | --- | --- | --- |
-| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | Retrieval offline: 5/6 câu ra `found=false`, câu còn lại do prompt xử lý. Giọng máy: từ chối đúng 5/6, câu còn lại bot hỏi lại |
-| STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn sau khi đã tra cứu (quy tắc 6 của prompt) | Giọng máy: nghe nhầm "thiết hôn" thì bot hỏi lại; nghe nhầm "vẫy đôi" thì bot từ chối |
-| Người dùng ngắt lời | Bot dừng ngay và nghe câu mới; transcript ghi `interrupted=true` | Giọng máy: hỏi chen sau 2 giây, bot dừng và trả lời câu mới (2/2 lần) |
+| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | Retrieval offline: 5/6 câu ra `found=false`, câu còn lại do prompt xử lý. Giọng máy: từ chối đúng 5/6, câu còn lại bot hỏi lại. Giọng người: 1/1 |
+| STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn sau khi đã tra cứu (quy tắc 6 của prompt) | Giọng máy: nghe nhầm "thiết hôn" thì bot hỏi lại; nghe nhầm "vẫy đôi" thì bot từ chối. Giọng người: 2 câu nghe sai hẳn, bot hỏi lại cả 2 |
+| Người dùng ngắt lời | Bot dừng ngay và nghe câu mới; transcript ghi `interrupted=true` | Giọng máy: hỏi chen sau 2 giây, bot dừng và trả lời câu mới (2/2 lần). Giọng người: 1/1 |
 | Provider lỗi 401/429/timeout | `voice-agent check --online` báo lỗi trước khi chạy | 401: đã thử key OpenAI sai, lệnh báo "key bị từ chối (HTTP 401)". Timeout: đã gặp khi đo, bot im lặng ở lượt đó rồi nhắc sau 20 giây; chưa có câu báo lỗi riêng. 429: chưa gặp |
-| Người dùng im lặng lâu | Sau 20 giây nhắc một lần, im lặng tiếp thì chào và đóng phiên | Test tích hợp `tests/test_idle.py` chạy `run_bot` với service giả. Giọng máy: nhắc sau 20 giây, sau đó chào và tự đóng |
+| Người dùng im lặng lâu | Sau 20 giây nhắc một lần, im lặng tiếp thì chào và đóng phiên | Test tích hợp `tests/test_idle.py` chạy `run_bot` với service giả. Giọng máy: nhắc sau 20 giây, sau đó chào và tự đóng. Trên trình duyệt (mic tắt) cũng vậy |
 
 ## 6. Reproducibility
 
