@@ -79,7 +79,7 @@ Một phiên ngày 12/12/2026, người nộp nói qua mic trên trình duyệt 
 | 3 | Số định danh có bao nhiêu chữ số? | Số định danh có bao nhiêu chư sụ? | Số định danh cá nhân trên thẻ căn cước có 12 chữ số. | Đúng tài liệu | 2.3 |
 | 4 | Thời tiết Hà Nội hôm nay thế nào? | Thời tiết Hà Nội hôm nay thế nào? | Xin lỗi, mình chỉ hỗ trợ thông tin về thẻ căn cước. Bạn có câu hỏi nào liên quan đến thẻ căn cước không? | Từ chối đúng | 1.5 |
 | 5 | Khi nào làm căn cước thì không mất tiền? | Khi nào làm cắn cước thì không mất tiền. | (bị ngắt ở câu đầu) | Người dùng ngắt lời, bot dừng | 2.8 |
-| 6 | (chen ngang) Thôi, cho mình hỏi làm lại thẻ bị mất tốn bao nhiêu? | Thôi, cho mình hỏi làm lại thẻ có bi tốn bao nhiêu? | Lệ phí cấp lại thẻ căn cước là 35 nghìn đồng. Bạn còn câu hỏi nào không? Mình xin phép kết thúc cuộc trò chuyện. Cảm ơn bạn, hẹn gặp lại! | Đúng tài liệu | 1.9 |
+| 6 | (chen ngang) Thôi, cho mình hỏi làm lại thẻ bị mất tốn bao nhiêu? | Thôi, cho mình hỏi làm lại thẻ có bi tốn bao nhiêu? | Lệ phí cấp lại thẻ căn cước là 35 nghìn đồng. | Đúng tài liệu | 1.9 |
 
 Latency trung bình 2.9 s trên 6 lượt. Mẫu quá nhỏ để so với giọng máy. STT nghe giọng người kém hơn: cùng một
 câu phải nói ba lần mới nhận đúng ý. Bot không đoán bừa mà hỏi lại.
