@@ -66,6 +66,7 @@ class AgentConfig:
 
     stt_provider: str = "openai"
     stt_model: str = ""
+    stt_prompt: str = ""  # từ chuyên ngành gợi ý cho Whisper (openai, groq)
 
     tts_provider: str = "openai"
     tts_model: str = ""
@@ -133,7 +134,8 @@ class AgentConfig:
         """Một dòng mô tả các tham số ảnh hưởng tới latency/chất lượng. Không chứa key."""
         return (
             f"llm={self.model_for('llm') or 'default'} temp={self.llm_temperature} "
-            f"max_tokens={self.llm_max_tokens} | stt={self.model_for('stt') or 'default'} | "
+            f"max_tokens={self.llm_max_tokens} | stt={self.model_for('stt') or 'default'} "
+            f"stt_prompt={bool(self.stt_prompt)} | "
             f"tts={self.model_for('tts') or 'default'} voice={self.tts_voice} "
             f"speed={self.tts_speed} | vad_stop={self.vad_stop_secs} "
             f"vad_conf={self.vad_confidence} barge_in={self.allow_interruptions} | "
@@ -193,6 +195,7 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         llm_max_tokens=_parse(errors, "LLM_MAX_TOKENS", get("LLM_MAX_TOKENS", "300"), int),
         stt_provider=get("STT_PROVIDER", "openai").lower() or "openai",
         stt_model=get("STT_MODEL"),
+        stt_prompt=get("STT_PROMPT"),
         tts_provider=get("TTS_PROVIDER", "openai").lower() or "openai",
         tts_model=get("TTS_MODEL"),
         tts_voice=get("TTS_VOICE", "marin"),

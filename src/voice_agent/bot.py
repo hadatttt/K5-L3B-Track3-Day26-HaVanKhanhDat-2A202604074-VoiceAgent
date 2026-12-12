@@ -103,7 +103,9 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
 
     @assistant_aggregator.event_handler("on_assistant_turn_stopped")
     async def on_assistant_turn_stopped(aggregator, message):
-        transcript.write("assistant", message.content, interrupted=message.interrupted)
+        # Bị ngắt ngay trong câu đầu thì Pipecat báo nội dung rỗng; vẫn phải ghi lại lần ngắt đó.
+        text = message.content or ("(bị ngắt ở câu đầu)" if message.interrupted else "")
+        transcript.write("assistant", text, interrupted=message.interrupted)
 
     @worker.rtvi.event_handler("on_client_ready")
     async def on_client_ready(rtvi):

@@ -74,6 +74,13 @@ def test_groq_low_reasoning_only_for_gpt_oss(base_env, model, effort):
     assert llm._settings.reasoning_effort == effort
 
 
+@pytest.mark.parametrize("provider", ["openai", "groq"])
+def test_stt_prompt_reaches_whisper(base_env, provider):
+    env = {**base_env, "STT_PROVIDER": provider, "GROQ_API_KEY": "gsk-test", "STT_MODEL": ""}
+    assert build_stt(load_config({**env, "STT_PROMPT": "VNeID"}))._settings.prompt == "VNeID"
+    assert not build_stt(load_config(env))._settings.prompt
+
+
 def test_piper_speed_is_inverted_into_length_scale(base_env, monkeypatch):
     """Dùng module giả: Piper là gói tuỳ chọn, và bản thật sẽ tải file giọng."""
 

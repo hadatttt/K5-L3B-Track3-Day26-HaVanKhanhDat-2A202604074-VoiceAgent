@@ -44,9 +44,20 @@ def percentile(values: list[float], pct: float) -> float:
     return ordered[max(0, math.ceil(pct / 100 * len(ordered)) - 1)]
 
 
+def without_idle_latency(rows: list[dict]) -> list[dict]:
+    """Bỏ số đo của câu bot tự nhắc khi im lặng: nó gồm cả ``USER_IDLE_SECS``, không phải độ trễ."""
+    kept, prompted_by_idle = [], False
+    for row in rows:
+        if row["role"] in ("user", "idle"):
+            prompted_by_idle = row["role"] == "idle"
+        if not (row["role"] == "latency" and prompted_by_idle):
+            kept.append(row)
+    return kept
+
+
 def build_turns(rows: list[dict]) -> list[Turn]:
     turns: list[Turn] = []
-    for row in rows:
+    for row in without_idle_latency(rows):
         role = row["role"]
         if role == "user":
             turns.append(Turn(question=row["text"]))
@@ -64,7 +75,7 @@ def build_turns(rows: list[dict]) -> list[Turn]:
 
 def summarize(rows: list[dict]) -> Summary:
     turns = build_turns(rows)
-    measured = [r for r in rows if r["role"] == "latency"]
+    measured = [r for r in without_idle_latency(rows) if r["role"] == "latency"]
     seconds = [r["seconds"] for r in measured]
     totals: dict[str, float] = {}
     for row in measured:

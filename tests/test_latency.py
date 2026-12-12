@@ -57,6 +57,15 @@ def test_summary_mean_p90_and_stage_average():
     assert s.stages["LLM inference"] == pytest.approx(0.8)
 
 
+def test_idle_prompt_is_not_counted_as_latency():
+    row = {"role": "latency", "text": "25.000s", "seconds": 25.0, "stages": {}}
+    rows = _rows()
+    idle = next(i for i, r in enumerate(rows) if r["role"] == "idle")
+    with_idle = rows[: idle + 1] + [row] + rows[idle + 1 :]
+    assert summarize(with_idle) == summarize(rows)
+    assert build_turns(with_idle) == build_turns(rows)
+
+
 def test_summary_without_measurements():
     s = summarize([{"role": "user", "text": "alo"}])
     assert s.turns == 1 and s.mean is None and s.p90 is None
