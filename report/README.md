@@ -17,6 +17,6 @@ Link video: <dán link Google Drive vào đây>
 
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
-| Claude Code | Tra cứu nguồn và viết `knowledge/faq.md`, `eval/questions.json`; viết code và test phần nâng cao C, D và provider Groq, Piper; soạn `ARCHITECTURE.md`, `docs/EVALUATION.md` và chạy các phép đo offline |
+| Claude Code | Tra cứu nguồn và viết `knowledge/faq.md`, `eval/questions.json`; viết code và test phần nâng cao C, D và provider Groq, Piper; soạn `ARCHITECTURE.md`, `docs/EVALUATION.md` ; viết `eval/voice_sim.py`, chạy các phép đo bằng giọng máy và chấm cột "Đúng tài liệu?" |
 
 Không dùng AI thì ghi "Không sử dụng".
